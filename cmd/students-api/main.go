@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"log/slog"
 	"net/http"
@@ -12,15 +13,24 @@ import (
 
 	"github.com/itshirdeshk/students-api/internal/config"
 	"github.com/itshirdeshk/students-api/internal/http/handlers/student"
+	"github.com/itshirdeshk/students-api/internal/storage/sqlite"
 )
 
 func main() {
 	// load config
 	cfg := config.MustLoad()
 	// database setup
+	storage, err := sqlite.New(cfg)
+	if err != nil {
+		log.Fatal("failed to connect to the database: ", err.Error())
+	}
+
+	slog.Info("Storage initialized", slog.String("ENV", fmt.Sprint(cfg.Env)))
+
 	// setup router
 	router := http.NewServeMux()
-	router.HandleFunc("POST /api/students", student.New())
+	router.HandleFunc("POST /api/students", student.New(storage))
+
 	// setup server
 	server := http.Server{
 		Addr:    cfg.Addr,
