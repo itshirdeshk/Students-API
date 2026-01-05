@@ -79,5 +79,41 @@ func (s *SQLite) GetStudentByID(id int64) (types.Student, error) {
 		return types.Student{}, fmt.Errorf("query error: %s", err)
 	}
 	return student, nil
+}
 
+func (s *SQLite) GetAllStudents() ([]types.Student, error) {
+	stmt, err := s.DB.Prepare("SELECT id, name, email, age FROM students")
+	if err != nil {
+		return []types.Student{}, err
+	}
+
+	defer stmt.Close()
+
+	rows, err := stmt.Query()
+	if err != nil {
+		return []types.Student{}, err
+	}
+
+	defer rows.Close()
+
+	var students []types.Student
+
+	for rows.Next() {
+		var s types.Student
+
+		err := rows.Scan(&s.Id, &s.Name, &s.Email, &s.Age)
+
+		if err != nil {
+			return nil, err
+		}
+
+		students = append(students, s)
+	}
+
+	// always check this
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return students, nil
 }
